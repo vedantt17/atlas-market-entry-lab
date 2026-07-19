@@ -94,7 +94,14 @@ function App() {
     if (!target) return;
     setActiveTab(label);
     setShowMobileNav(false);
-    document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const section = document.getElementById(target);
+    if (!section) return;
+    const headerOffset = window.innerWidth <= 760 ? 66 : 78;
+    const top = section.getBoundingClientRect().top + window.scrollY - headerOffset;
+    window.scrollTo({
+      top,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
   };
 
   useEffect(() => {
