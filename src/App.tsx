@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -70,11 +70,11 @@ const ramp = [
 ];
 
 const nav = [
-  { label: "Executive decision", icon: Target },
-  { label: "Market screen", icon: MapPinned },
-  { label: "Unit economics", icon: CircleDollarSign },
-  { label: "Scenario builder", icon: SlidersHorizontal },
-  { label: "Methodology", icon: BookOpen },
+  { label: "Executive decision", target: "executive-decision", icon: Target },
+  { label: "Market screen", target: "market-screen", icon: MapPinned },
+  { label: "Unit economics", target: "unit-economics", icon: CircleDollarSign },
+  { label: "Scenario builder", target: "scenario-builder", icon: SlidersHorizontal },
+  { label: "Methodology", target: "methodology", icon: BookOpen },
 ];
 
 function money(value: number) {
@@ -88,6 +88,30 @@ function App() {
   const [capexDelta, setCapexDelta] = useState(0);
   const [showMobileNav, setShowMobileNav] = useState(false);
   const selected = markets.find((market) => market.city === selectedCity) ?? markets[0];
+
+  const scrollToSection = (label: string) => {
+    const target = nav.find((item) => item.label === label)?.target;
+    if (!target) return;
+    setActiveTab(label);
+    setShowMobileNav(false);
+    document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  useEffect(() => {
+    const sections = nav
+      .map((item) => ({ ...item, element: document.getElementById(item.target) }))
+      .filter((item): item is (typeof nav)[number] & { element: HTMLElement } => item.element !== null);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        const match = sections.find((section) => section.element === visible?.target);
+        if (match) setActiveTab(match.label);
+      },
+      { rootMargin: "-18% 0px -62%", threshold: [0.05, 0.2, 0.5] },
+    );
+    sections.forEach(({ element }) => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
 
   const model = useMemo(() => {
     const utilization = selected.utilization + utilizationDelta;
@@ -113,7 +137,7 @@ function App() {
         <div className="sidebar-label">PROJECT WORKSPACE</div>
         <nav>
           {nav.map(({ label, icon: Icon }) => (
-            <button className={`nav-item ${activeTab === label ? "nav-active" : ""}`} key={label} onClick={() => { setActiveTab(label); setShowMobileNav(false); }}>
+            <button className={`nav-item ${activeTab === label ? "nav-active" : ""}`} key={label} onClick={() => scrollToSection(label)} aria-current={activeTab === label ? "page" : undefined}>
               <Icon size={17} /><span>{label}</span>
             </button>
           ))}
@@ -147,7 +171,7 @@ function App() {
           <div className="decision-status"><span className="pulse" />Decision ready</div>
         </section>
 
-        <section className="decision-band">
+        <section id="executive-decision" className="decision-band">
           <div className="decision-copy">
             <div className="section-kicker"><BriefcaseBusiness size={15} /> Recommendation</div>
             <h2>Prioritize Dallas now.<br /><span>Stage Phoenix behind it.</span></h2>
@@ -169,10 +193,10 @@ function App() {
         </section>
 
         <section className="dashboard-grid">
-          <article className="panel market-panel">
+          <article id="market-screen" className="panel market-panel">
             <div className="panel-head">
               <div><div className="section-kicker"><BarChart3 size={15} /> Market screen</div><h3>Attractiveness versus execution readiness</h3></div>
-              <button className="text-button" onClick={() => setActiveTab("Market screen")}>View framework <MoveRight size={14} /></button>
+              <button className="text-button" onClick={() => scrollToSection("Market screen")}>View framework <MoveRight size={14} /></button>
             </div>
             <div className="chart-wrap">
               <ResponsiveContainer width="100%" height={278}>
@@ -202,7 +226,7 @@ function App() {
             <div className="panel-callout"><Info size={16} /><span>Next diligence: secure two utility-ready sites before committing the first $2.4M cluster.</span></div>
           </article>
 
-          <article className="panel economics-panel">
+          <article id="unit-economics" className="panel economics-panel">
             <div className="panel-head"><div><div className="section-kicker"><CircleDollarSign size={15} /> Unit economics</div><h3>{selected.city} cluster economics</h3></div>
               <div className="market-picker"><MapPinned size={14} /><select value={selectedCity} onChange={(event) => setSelectedCity(event.target.value)}>{markets.map((market) => <option key={market.city}>{market.city}</option>)}</select><ChevronDown size={14} /></div>
             </div>
@@ -215,7 +239,7 @@ function App() {
             <div className="economics-footer"><span>Input: ${selected.electricity.toFixed(2)}/kWh electricity</span><span>Demand growth: {selected.growth}% CAGR</span></div>
           </article>
 
-          <article className="panel sensitivity-panel">
+          <article id="scenario-builder" className="panel sensitivity-panel">
             <div className="panel-head"><div><div className="section-kicker"><LineChart size={15} /> Scenario builder</div><h3>Value moves with utilization</h3></div><span className="scenario-label">Live model</span></div>
             <div className="slider-group"><div><span>Year 2 utilization</span><strong>{model.utilization}%</strong></div><input type="range" min="20" max="46" value={model.utilization} onChange={(event) => setUtilizationDelta(Number(event.target.value) - selected.utilization)} /></div>
             <div className="slider-group"><div><span>Launch CAPEX variance</span><strong>{capexDelta >= 0 ? "+" : ""}{capexDelta}%</strong></div><input type="range" min="-20" max="20" value={capexDelta} onChange={(event) => setCapexDelta(Number(event.target.value))} /></div>
@@ -250,7 +274,7 @@ function App() {
           </article>
         </section>
 
-        <section className="methodology-strip">
+        <section id="methodology" className="methodology-strip">
           <div><BookOpen size={18} /><span><strong>Methodology:</strong> weighted scorecard across demand, scarcity, economics, and execution readiness.</span></div>
           <div><Info size={18} /><span><strong>Data note:</strong> illustrative model calibrated to public-source categories including DOE AFDC, EIA, BLS, and Census.</span></div>
         </section>
