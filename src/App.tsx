@@ -89,19 +89,9 @@ function App() {
   const [showMobileNav, setShowMobileNav] = useState(false);
   const selected = markets.find((market) => market.city === selectedCity) ?? markets[0];
 
-  const scrollToSection = (label: string) => {
-    const target = nav.find((item) => item.label === label)?.target;
-    if (!target) return;
+  const activateSection = (label: string) => {
     setActiveTab(label);
     setShowMobileNav(false);
-    const section = document.getElementById(target);
-    if (!section) return;
-    const headerOffset = window.innerWidth <= 760 ? 66 : 78;
-    const top = section.getBoundingClientRect().top + window.scrollY - headerOffset;
-    window.scrollTo({
-      top,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    });
   };
 
   useEffect(() => {
@@ -143,10 +133,10 @@ function App() {
         </div>
         <div className="sidebar-label">PROJECT WORKSPACE</div>
         <nav>
-          {nav.map(({ label, icon: Icon }) => (
-            <button className={`nav-item ${activeTab === label ? "nav-active" : ""}`} key={label} onClick={() => scrollToSection(label)} aria-current={activeTab === label ? "page" : undefined}>
+          {nav.map(({ label, target, icon: Icon }) => (
+            <a className={`nav-item ${activeTab === label ? "nav-active" : ""}`} key={label} href={`#${target}`} onClick={() => activateSection(label)} aria-current={activeTab === label ? "page" : undefined}>
               <Icon size={17} /><span>{label}</span>
-            </button>
+            </a>
           ))}
         </nav>
         <div className="sidebar-bottom">
@@ -203,7 +193,7 @@ function App() {
           <article id="market-screen" className="panel market-panel">
             <div className="panel-head">
               <div><div className="section-kicker"><BarChart3 size={15} /> Market screen</div><h3>Attractiveness versus execution readiness</h3></div>
-              <button className="text-button" onClick={() => scrollToSection("Market screen")}>View framework <MoveRight size={14} /></button>
+              <a className="text-button" href="#market-screen" onClick={() => activateSection("Market screen")}>View framework <MoveRight size={14} /></a>
             </div>
             <div className="chart-wrap">
               <ResponsiveContainer width="100%" height={278}>
